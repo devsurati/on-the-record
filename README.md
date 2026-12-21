@@ -42,6 +42,7 @@ Migrations in [`supabase/migrations`](supabase/migrations), applied in filename 
 | `…100_core_schema.sql` | `predictions`, `outcomes`, `audit_log` tables and constraints |
 | `…200_lock_triggers.sql` | Insert rules, lock trigger, no-delete/no-truncate, write-once outcomes, audit trigger |
 | `…300_rls.sql` | RLS on every table: public read-only; writes only via the server's service role |
+| `…400_scoring_runs.sql` | Public, append-only log of every scoring run and failure |
 
 Who can write:
 
@@ -62,6 +63,23 @@ Runs daily at 5:30 pm America/Toronto (Vercel Cron). For every open prediction w
 - **vs_benchmark** — correct if the stock's return beat (`up`) / trailed (`down`) the benchmark's
   (XIC.TO for TSX names, SPY for US names) over the same window.
 - Every outcome stores stock return, benchmark return and excess return (stock − benchmark).
+
+How the job runs ([`src/lib/scoring-job.ts`](src/lib/scoring-job.ts), route `/api/cron/score`):
+
+- **Schedule:** `30 22 * * *` UTC in [`vercel.json`](vercel.json) = 5:30 pm Toronto in winter, 6:30 pm in summer
+  (Vercel cron is UTC-only; both are after the 4 pm close). The route requires `Authorization: Bearer $CRON_SECRET`.
+- **Same-day deadlines** are only scored after 5 pm Toronto, so a manual run at noon can't use an intraday price.
+- **Prices:** Twelve Data daily bars, by exchange MIC (`XTSE` for TSX, `XNAS`, `XNYS`, `ARCX`…). Benchmarks: `XIC` on
+  `XTSE`, `SPY` on `ARCX`. Returns are price returns (dividends not included).
+- **Stock splits:** daily bars are split-adjusted; the live `price_at_call` isn't. The job compares adjusted and
+  raw closes on the call day and scales the call price (and target) by that factor, so a split mid-call can't flip a
+  result. `close_on_deadline` is stored as printed that day.
+- **Failures:** any missing bar or API error → the call stays open, the error is logged, the next run retries. A
+  429 (rate limit) stops the run; at most 25 calls are scored per run, the rest wait for the next one.
+- **Run log:** every run writes one row to `scoring_runs` (public, append-only): status, counts, each error, ids resolved.
+
+Live check without touching the database: `npm run sample` scores hypothetical calls on SHOP (TSX), RY (TSX)
+and AAPL (NASDAQ) with real Twelve Data prices.
 
 Scorecard (verified, resolved calls only): total calls, hit rate, average stock vs benchmark return,
 average excess return (raw, and as if each call were acted on — long for up, short for down),
