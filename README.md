@@ -100,6 +100,25 @@ Public pages read with the anon key only (RLS: read-only) and cache for a minute
 them after each run. Times are shown in America/Toronto; prices in the listing currency (CAD for TSX, USD for US).
 Traffic is counted with Vercel Web Analytics (cookieless); there are no other trackers.
 
+## Admin (adding a call)
+
+`/admin` is the only way to add a prediction.
+
+1. **Sign in** with a one-time email link (Supabase magic link). The form only emails `OWNER_EMAIL`; any other
+   address gets the same "check your inbox" reply and no email. Being signed in is not enough: the server also
+   requires the account id to equal `OWNER_USER_ID`. The first time you sign in, the page shows your account id
+   so you can set `OWNER_USER_ID`.
+2. **Fill in the form.** There is no price field. Ticker, exchange, type, direction, target (for target calls),
+   deadline, confidence 50–99, thesis (≤ 280 characters), kill criteria.
+3. **Review.** The server checks everything and fetches the current price, then shows a confirmation screen:
+   *"This cannot be edited or deleted."*
+4. **Save permanently.** The server checks the owner again, fetches the price again (that price is the one that
+   counts), refuses an identical call saved in the last 10 minutes (double-click guard), and inserts with the
+   service role. The database sets the id, timestamp and status. You land on the new call's public page.
+
+**Pre-launch calls:** tick "Pre-launch call" and give the date it was originally made. Its price is that day's
+official close (fetched by the server), it is marked unverified, shown only in the archive, and never counted.
+
 ## Run locally
 
 ```bash
@@ -122,4 +141,4 @@ and the audit log records everything and refuses edits.
 ## Environment variables
 
 See [`.env.example`](.env.example). Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `TWELVE_DATA_API_KEY`,
-`CRON_SECRET`) live only in Vercel env vars. Nothing secret is committed or sent to the browser.
+`CRON_SECRET`) live only in Vercel env vars. `OWNER_USER_ID` and `OWNER_EMAIL` decide who can sign in and add calls. Nothing secret is committed or sent to the browser.
