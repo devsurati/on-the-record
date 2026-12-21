@@ -86,6 +86,20 @@ average excess return (raw, and as if each call were acted on — long for up, s
 **Brier score** = mean of (confidence − outcome)², and **calibration** by confidence bucket
 (50–59 … 90–99): stated confidence vs actual hit rate. Code: [`src/lib/scoring.ts`](src/lib/scoring.ts).
 
+## Pages
+
+| Path | What it shows |
+| --- | --- |
+| `/` | Scorecard: resolved calls, hit rate, avg stock vs benchmark return, avg excess return, Brier score, calibration chart, latest calls |
+| `/predictions` | Every verified call, with filters: open / resolved / correct / wrong, and ticker |
+| `/predictions/[id]` | Full locked record, outcome, price chart from call to deadline, and the call's audit-log entries |
+| `/methodology` | Locking, the no-delete rule, scoring, data source |
+| `/unverified` | Pre-launch calls, clearly labelled, excluded from every statistic |
+
+Public pages read with the anon key only (RLS: read-only) and cache for a minute; the scoring job refreshes
+them after each run. Times are shown in America/Toronto; prices in the listing currency (CAD for TSX, USD for US).
+Traffic is counted with Vercel Web Analytics (cookieless); there are no other trackers.
+
 ## Run locally
 
 ```bash
@@ -93,7 +107,12 @@ npm install
 cp .env.example .env.local   # fill in values
 npm test                     # DB rule tests (real Postgres via PGlite) + scoring math
 npm run dev
+npm run dev:demo             # same, with built-in sample calls (development only, bannered)
 ```
+
+`dev:demo` uses fixtures from `src/lib/demo.ts` so pages can be designed before real calls exist. It is
+switched off in every production build (it requires `NODE_ENV !== "production"`), and every page shows a
+"Demo data" banner while it is on.
 
 The DB tests run every migration against a real Postgres (PGlite) with stand-ins for Supabase's
 `anon` / `authenticated` / `service_role` roles and `auth.uid()`, then prove: locked fields can't change,

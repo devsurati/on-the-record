@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { RECORD_TAG } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runScoringJob } from "@/lib/scoring-job";
 import { supabaseScoringStore, twelveDataPrices } from "@/lib/scoring-store";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
@@ -23,6 +23,9 @@ export async function GET(req: Request) {
     prices: twelveDataPrices,
     trigger: "cron",
   });
+
+  // Public pages cache the record for a few minutes; refresh them now that outcomes / the run log changed.
+  revalidateTag(RECORD_TAG, "max");
 
   // Always 200 so a partial run isn't retried in a loop; failures are in the public scoring_runs log.
   return NextResponse.json(run);

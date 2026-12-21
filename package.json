@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "sample": "tsx --env-file=.env.local scripts/sample-tickers.ts"
+    "sample": "tsx --env-file=.env.local scripts/sample-tickers.ts",
+    "dev:demo": "cross-env DEMO_DATA=1 next dev --port 3001"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -24,6 +25,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cross-env": "^10.1.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
