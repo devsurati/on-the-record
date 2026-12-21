@@ -52,9 +52,10 @@ function apiKey(): string {
 
 async function get<T>(path: string, params: Record<string, string>, fetchImpl: typeof fetch = fetch): Promise<T> {
   const url = `${BASE}${path}?${new URLSearchParams(params)}`;
+  const key = apiKey();
   let res: Response;
   try {
-    res = await fetchImpl(url, { headers: { Authorization: `apikey ${apiKey()}` }, cache: "no-store" });
+    res = await fetchImpl(url, { headers: { Authorization: `apikey ${key}` }, cache: "no-store" });
   } catch (e) {
     throw new TwelveDataError(`Network error calling ${path}: ${(e as Error).message}`);
   }
