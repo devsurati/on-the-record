@@ -6,7 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export type LoginState = { sent: boolean; message: string | null };
 
-const SAME_REPLY = "If that address is allowed to sign in, a link is on its way. Check your inbox.";
+const SAME_REPLY = "If that address is allowed to sign in, a link is on its way. Check your inbox and open it in this same browser.";
 
 /**
  * Sends a magic link, but only to OWNER_EMAIL. Any other address gets the same reply and no email,

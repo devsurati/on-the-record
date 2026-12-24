@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 
@@ -28,6 +29,7 @@ export type Viewer =
  * Only the account whose id equals OWNER_USER_ID is the owner.
  */
 export async function getViewer(): Promise<Viewer> {
+  await io(); // Supabase reads the clock to check the session, which must happen at request time.
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return { kind: "anonymous" };

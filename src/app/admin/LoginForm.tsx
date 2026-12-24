@@ -9,9 +9,9 @@ export function LoginForm({ failed }: { failed: boolean }) {
   return (
     <form action={action} className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
       <p className="text-ink-2">Only the site owner can add predictions. Sign in with a one-time email link.</p>
-      {failed && (
+      {failed && !state.message && (
         <p role="alert" className="text-sm text-miss">
-          That sign-in link didn&apos;t work (it may have expired or been used already). Request a new one.
+          That sign-in link didn&apos;t work (it may have expired or been used already). Request a new one and open it in this same browser.
         </p>
       )}
       <div className="flex flex-col gap-1.5">
