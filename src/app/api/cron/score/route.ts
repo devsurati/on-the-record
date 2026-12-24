@@ -21,7 +21,8 @@ export async function GET(req: Request) {
   const run = await runScoringJob({
     store: supabaseScoringStore(createAdminClient()),
     prices: twelveDataPrices,
-    trigger: "cron",
+    // Vercel Cron identifies itself; anything else holding the secret is a manual run and is logged as one.
+    trigger: req.headers.get("user-agent")?.startsWith("vercel-cron") ? "cron" : "manual",
   });
 
   // Public pages cache the record for a few minutes; refresh them now that outcomes / the run log changed.

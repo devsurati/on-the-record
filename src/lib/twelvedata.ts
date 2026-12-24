@@ -44,6 +44,14 @@ export function instrumentFor(ticker: string, exchange: string): Instrument {
   return { symbol: ticker, mic };
 }
 
+/**
+ * NASDAQ stocks are filed under tier codes (XNGS, XNMS, XNCM), not the parent XNAS, so ask for them by
+ * exchange name. Every other market we support matches its MIC exactly.
+ */
+function venue(i: Instrument): Record<string, string> {
+  return i.mic === "XNAS" ? { exchange: "NASDAQ" } : { mic_code: i.mic };
+}
+
 function apiKey(): string {
   const k = process.env.TWELVE_DATA_API_KEY;
   if (!k) throw new TwelveDataError("TWELVE_DATA_API_KEY is not set");
@@ -80,7 +88,7 @@ const num = (s: string | undefined, what: string): number => {
 
 /** Latest trade price, for price_at_call at insert time. */
 export async function latestPrice(i: Instrument, fetchImpl?: typeof fetch): Promise<number> {
-  const r = await get<{ price: string }>("/price", { symbol: i.symbol, mic_code: i.mic, dp: "4" }, fetchImpl);
+  const r = await get<{ price: string }>("/price", { symbol: i.symbol, ...venue(i), dp: "4" }, fetchImpl);
   return num(r.price, `price for ${i.symbol}`);
 }
 
@@ -99,7 +107,7 @@ export async function dailyBars(
     "/time_series",
     {
       symbol: i.symbol,
-      mic_code: i.mic,
+      ...venue(i),
       interval: "1day",
       start_date: startDate,
       // end_date is exclusive for some intervals; ask for one extra day and trim.
