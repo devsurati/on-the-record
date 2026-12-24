@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
+import { hasCronSecret } from "@/lib/cron-auth";
 import { RECORD_TAG } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runScoringJob } from "@/lib/scoring-job";
@@ -13,8 +14,7 @@ export const maxDuration = 300;
  * so it always runs after the 4 pm close.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!hasCronSecret(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
